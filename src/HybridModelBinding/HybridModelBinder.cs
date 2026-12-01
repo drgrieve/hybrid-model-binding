@@ -269,6 +269,7 @@ namespace HybridModelBinding
                                     else if (descriptor.CanConvertFrom(matchingUriParam.GetType()))
                                     {
                                         property.SetValue(hydratedModel, descriptor.ConvertFrom(matchingUriParam), null);
+                                        RecordPostedValue(bindingContext, valueProviderId, valueProvider, matchingHybridBindPropertyAttribute?.Name ?? property.Name, property.Name);
 
                                         boundValueProviderIds.Add(valueProviderId);
                                         boundProperties.Add(new KeyValuePair<string, string>(valueProviderId, property.Name));
@@ -329,6 +330,7 @@ namespace HybridModelBinding
                                     if (propertyListInstance.Count > 0)
                                     {
                                         property.SetValue(hydratedModel, propertyListInstance, null);
+                                        RecordPostedValue(bindingContext, valueProviderId, valueProvider, matchingHybridBindPropertyAttribute?.Name ?? property.Name, property.Name);
 
                                         boundValueProviderIds.Add(valueProviderId);
                                         boundProperties.Add(new KeyValuePair<string, string>(valueProviderId, property.Name));
@@ -491,6 +493,34 @@ namespace HybridModelBinding
             else if (valueProviderId == Source.QueryString)
             {
                 yield return new JQueryQueryStringValueProviderFactory();
+            }
+        }
+
+        /// <summary>
+        /// Records a value bound from the form, query string or route in ModelState under the property's name, as MVC's
+        /// own binders do, so a form re-rendered after failed validation shows what the user posted. Body, header,
+        /// claim and file values are not recorded, matching MVC.
+        /// </summary>
+        private static void RecordPostedValue(
+            ModelBindingContext bindingContext,
+            string valueProviderId,
+            IValueProvider valueProvider,
+            string valueName,
+            string key)
+        {
+            if (valueProvider is BodyValueProvider ||
+                (valueProviderId != Source.Form &&
+                 valueProviderId != Source.QueryString &&
+                 valueProviderId != Source.Route))
+            {
+                return;
+            }
+
+            var result = valueProvider.GetValue(valueName);
+
+            if (result != ValueProviderResult.None)
+            {
+                bindingContext.ModelState.SetModelValue(key, result);
             }
         }
 

@@ -109,6 +109,14 @@ namespace HybridModelBinding.Tests
             Model = model,
         });
 
+        /// <summary>
+        /// The values a re-rendered form would show: tag helpers and `Html.*` read the posted value from ModelState.
+        /// </summary>
+        [HttpPost("attempted-values")]
+        public IActionResult AttemptedValues(NestedModel model) => Json(ModelState
+            .Where(x => x.Value.AttemptedValue != null)
+            .ToDictionary(x => x.Key, x => x.Value.AttemptedValue));
+
         [HttpGet("bulk-email")]
         [HttpPost("bulk-email")]
         public IActionResult BulkEmail(BulkEmailModel model) => Json(model);
